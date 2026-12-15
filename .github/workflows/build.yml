@@ -1,0 +1,39 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+      - name: Prepare Android project
+        run: |
+          flutter create --platforms=android --project-name cypher_ghost --org com.cypherghost .
+          rm -rf test
+          git checkout -- pubspec.yaml lib
+          mkdir -p android/app/src/main/kotlin/com/cypherghost/cypher_ghost
+          cp native/MainActivity.kt android/app/src/main/kotlin/com/cypherghost/cypher_ghost/MainActivity.kt
+          cp native/proguard-rules.pro android/app/proguard-rules.pro
+          python3 scripts/patch_gradle.py
+      - name: Get dependencies
+        run: flutter pub get
+      - name: Build arm64 APK
+        run: flutter build apk --release --target-platform android-arm64 --split-per-abi
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CypherGhost-arm64-apk
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          if-no-files-found: error

@@ -1,0 +1,4 @@
+-keep class com.cypherghost.cypher_ghost.MainActivity { *; }
+-keep class io.flutter.** { *; }
+-keep class androidx.security.crypto.** { *; }
+-dontwarn io.flutter.embedding.**
