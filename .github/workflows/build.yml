@@ -18,6 +18,30 @@ jobs:
           flutter-version: '3.24.5'
           channel: stable
           cache: true
+      - name: Gradle mirror
+        run: |
+          mkdir -p ~/.gradle
+          cat > ~/.gradle/init.gradle << 'GRADLE'
+          allprojects {
+            repositories.all { repo ->
+              if (repo.hasProperty('url')) {
+                def u = repo.url.toString()
+                if (u.contains('repo.maven.apache.org') || u.contains('repo1.maven.org')) {
+                  repo.url = 'https://maven.aliyun.com/repository/public'
+                }
+              }
+            }
+            buildscript.repositories.all { repo ->
+              if (repo.hasProperty('url')) {
+                def u = repo.url.toString()
+                if (u.contains('repo.maven.apache.org') || u.contains('repo1.maven.org')) {
+                  repo.url = 'https://maven.aliyun.com/repository/public'
+                }
+              }
+            }
+          }
+          GRADLE
+
       - name: Prepare Android project
         run: |
           flutter create --platforms=android --project-name cypher_ghost --org com.cypherghost .
