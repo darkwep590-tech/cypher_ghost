@@ -1,9 +1,10 @@
 import '../models.dart';
+import 'extra_books.dart';
 
 Question _tf(String q, bool a, String e) => Question(q, tf: true, options: const ['صح', 'خطأ'], answer: a ? 0 : 1, explain: e);
 Question _mc(String q, List<String> o, int a, String e) => Question(q, options: o, answer: a, explain: e);
 
-final List<Book> kBooks = [
+final List<Book> _baseBooks = [
   Book(
     id: 'b1',
     title: 'مدخل إلى علم التشفير',
@@ -178,3 +179,5 @@ final List<Book> kBooks = [
 ];
 
 List<Question> finalQuestions(Book book) => [for (final l in book.lessons) ...l.questions];
+
+final List<Book> kBooks = [..._baseBooks, ...extraBooks];

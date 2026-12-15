@@ -10,7 +10,6 @@ void main() {
 
 class CypherGhostApp extends StatelessWidget {
   const CypherGhostApp({super.key});
-
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -24,10 +23,7 @@ class CypherGhostApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      builder: (context, child) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: child!,
-      ),
+      builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
       home: const SplashScreen(),
     );
   }
