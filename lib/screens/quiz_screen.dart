@@ -1,14 +1,15 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
-import '../models.dart';
 import '../data/books.dart';
+import '../models.dart';
 import '../theme.dart';
 import '../services/store.dart';
+import '../services/secure_screen.dart';
 
 class QuizScreen extends StatefulWidget {
   final Book book;
   final Lesson? lesson;
   const QuizScreen({super.key, required this.book, this.lesson});
-
   @override
   State<QuizScreen> createState() => _QuizScreenState();
 }
@@ -20,34 +21,78 @@ class _QuizScreenState extends State<QuizScreen> {
   int? _selected;
   bool _answered = false;
   bool _finished = false;
+  Timer? _timer;
+  int _secs = 30;
 
   @override
   void initState() {
     super.initState();
-    final raw = widget.lesson != null ? widget.lesson!.questions : finalQuestions(widget.book);
-    _questions = raw.map((q) => q.randomized()).toList();
+    SecureScreen.set(true);
+    _newQuiz();
   }
 
-  void _pick(int i) {
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _newQuiz() {
+    final raw = widget.lesson != null ? widget.lesson!.questions : finalQuestions(widget.book);
+    _questions = raw.map((q) => q.randomized()).toList();
+    _index = 0;
+    _score = 0;
+    _selected = null;
+    _answered = false;
+    _finished = false;
+    _startTimer();
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
+    if (!Store.I.timerEnabled) return;
+    _secs = 30;
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted || _answered) return;
+      setState(() => _secs--);
+      if (_secs <= 0) {
+        t.cancel();
+        _pick(-1, timeout: true);
+      }
+    });
+  }
+
+  void _pick(int i, {bool timeout = false}) {
     if (_answered) return;
+    _timer?.cancel();
     setState(() {
-      _selected = i;
+      _selected = timeout ? null : i;
       _answered = true;
-      if (i == _questions[_index].answer) _score++;
+      if (!timeout && i == _questions[_index].answer) _score++;
     });
   }
 
   void _next() {
     if (_index == _questions.length - 1) {
-      Store.I.addResult(widget.book.id, widget.lesson?.id, _score, _questions.length);
-      setState(() => _finished = true);
+      _finish();
     } else {
       setState(() {
         _index++;
         _selected = null;
         _answered = false;
       });
+      _startTimer();
     }
+  }
+
+  void _finish() {
+    _timer?.cancel();
+    final percent = _questions.isEmpty ? 0 : ((_score / _questions.length) * 100).round();
+    Store.I.addResult(widget.book.id, widget.lesson?.id, _score, _questions.length);
+    if (widget.lesson != null && percent >= 70) {
+      Store.I.markDone(widget.book.id, widget.lesson!.id);
+    }
+    setState(() => _finished = true);
   }
 
   @override
@@ -58,6 +103,7 @@ class _QuizScreenState extends State<QuizScreen> {
 
     if (_finished) {
       final percent = _questions.isEmpty ? 0 : ((_score / _questions.length) * 100).round();
+      final pass = percent >= 70;
       return Scaffold(
         appBar: AppBar(title: const Text('النتيجة')),
         body: Center(
@@ -66,19 +112,27 @@ class _QuizScreenState extends State<QuizScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  percent >= 50 ? Icons.emoji_events_outlined : Icons.refresh,
-                  color: percent >= 50 ? C.neon : C.purple,
-                  size: 64,
-                ),
-                const SizedBox(height: 16),
-                Text('$percent%', style: mono(size: 34, color: C.neon)),
+                Icon(pass ? Icons.emoji_events_outlined : Icons.refresh, color: pass ? C.neon : C.purple, size: 64),
+                const SizedBox(height: 14),
+                Text('$percent%', style: mono(size: 36, color: pass ? C.neon : C.purple)),
                 const SizedBox(height: 8),
                 Text('نتيجتك: $_score من ${_questions.length}', style: TextStyle(color: fg, fontSize: 15)),
-                const SizedBox(height: 24),
-                FilledButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('رجوع'),
+                const SizedBox(height: 6),
+                Text(pass ? 'ناجح — أحسنت!' : 'لم تتجاوز 70%، أعد المحاولة', style: TextStyle(color: pass ? C.neon : C.danger, fontSize: 13)),
+                const SizedBox(height: 22),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    OutlinedButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('رجوع'),
+                    ),
+                    const SizedBox(width: 12),
+                    FilledButton(
+                      onPressed: () => setState(_newQuiz),
+                      child: const Text('إعادة الاختبار'),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -88,10 +142,19 @@ class _QuizScreenState extends State<QuizScreen> {
     }
 
     final q = _questions[_index];
+    final timerOn = Store.I.timerEnabled;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.lesson == null ? 'اختبار الكتاب' : 'اختبار الدرس',
-            style: const TextStyle(fontSize: 15)),
+        title: Text(widget.lesson == null ? 'اختبار الكتاب' : 'اختبار الدرس', style: const TextStyle(fontSize: 15)),
+        actions: [
+          if (timerOn)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: Text('$_secs ث', style: mono(size: 13, color: _secs <= 10 ? C.danger : C.neon)),
+              ),
+            ),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -144,10 +207,7 @@ class _QuizScreenState extends State<QuizScreen> {
                   decoration: BoxDecoration(
                     color: bg,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: border,
-                      width: _answered && (i == q.answer || i == _selected) ? 1.5 : 1,
-                    ),
+                    border: Border.all(color: border, width: _answered && (i == q.answer || i == _selected) ? 1.5 : 1),
                   ),
                   child: Row(
                     children: [
@@ -174,7 +234,10 @@ class _QuizScreenState extends State<QuizScreen> {
                   const Icon(Icons.lightbulb_outline, color: C.purple, size: 18),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(q.explain, style: TextStyle(color: sub, fontSize: 12.5, height: 1.6)),
+                    child: Text(
+                      '${_selected == q.answer ? 'إجابة صحيحة. ' : 'الإجابة الصحيحة: ${q.options[q.answer]}. '}${q.explain}',
+                      style: TextStyle(color: sub, fontSize: 12.5, height: 1.6),
+                    ),
                   ),
                 ],
               ),

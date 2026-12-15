@@ -7,9 +7,22 @@ for name in ['android/app/build.gradle.kts', 'android/app/build.gradle']:
     s = p.read_text()
     s = s.replace('minSdk = flutter.minSdkVersion', 'minSdk = 23')
     s = s.replace('minSdkVersion flutter.minSdkVersion', 'minSdkVersion 23')
-    s = s.replace('isMinifyEnabled = true', 'isMinifyEnabled = false')
-    s = s.replace('isShrinkResources = true', 'isShrinkResources = false')
-    s = s.replace('minifyEnabled true', 'minifyEnabled false')
-    s = s.replace('shrinkResources true', 'shrinkResources false')
+    if 'proguard-rules.pro' not in s:
+        if 'signingConfig = signingConfigs.getByName("debug")' in s:
+            s = s.replace(
+                'signingConfig = signingConfigs.getByName("debug")',
+                'signingConfig = signingConfigs.getByName("debug")\n'
+                '            isMinifyEnabled = true\n'
+                '            isShrinkResources = true\n'
+                '            proguardFiles(getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro")'
+            )
+        elif 'signingConfig signingConfigs.debug' in s:
+            s = s.replace(
+                'signingConfig signingConfigs.debug',
+                'signingConfig signingConfigs.debug\n'
+                '            minifyEnabled true\n'
+                '            shrinkResources true\n'
+                '            proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"'
+            )
     p.write_text(s)
     print('Patched', name)

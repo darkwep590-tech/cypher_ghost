@@ -238,6 +238,16 @@ class Store extends ChangeNotifier {
 
   bool get lightReading => (_state['settings'] as Map)['light'] == true;
 
+  bool get timerEnabled => (_state['settings'] as Map)['timer'] == true;
+
+  void setTimerEnabled(bool v) {
+    final s = Map<String, dynamic>.from(_state['settings'] as Map);
+    s['timer'] = v;
+    _state['settings'] = s;
+    _persist();
+    notifyListeners();
+  }
+
   void setLightReading(bool v) {
     final s = Map<String, dynamic>.from(_state['settings'] as Map);
     s['light'] = v;
