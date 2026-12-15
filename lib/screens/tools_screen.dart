@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:math';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:encrypt/encrypt.dart' as enc;
@@ -94,7 +95,7 @@ class ToolPage extends StatelessWidget {
   }
 }
 
-InputDecoration _dec(String hint) => InputDecoration(hintText: hint, filled: true, fillColor: C.card2);
+InputDecoration _inp(String hint) => InputDecoration(hintText: hint, filled: true, fillColor: C.card2);
 Widget _out(String text) => Container(
       width: double.infinity,
       margin: const EdgeInsets.only(top: 12),
@@ -135,7 +136,7 @@ class _StrengthState extends State<_Strength> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TextField(controller: _c, onChanged: (_) => setState(() {}), style: const TextStyle(color: C.text), decoration: _dec('اكتب كلمة المرور للتحليل')),
+        TextField(controller: _c, onChanged: (_) => setState(() {}), style: const TextStyle(color: C.text), decoration: _inp('اكتب كلمة المرور للتحليل')),
         const SizedBox(height: 14),
         ClipRRect(
           borderRadius: BorderRadius.circular(8),
@@ -224,9 +225,9 @@ class _CaesarState extends State<_Caesar> {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      TextField(controller: _t, style: const TextStyle(color: C.text), maxLines: 3, decoration: _dec('النص')),
+      TextField(controller: _t, style: const TextStyle(color: C.text), maxLines: 3, decoration: _inp('النص')),
       const SizedBox(height: 10),
-      TextField(controller: _s, keyboardType: TextInputType.number, style: const TextStyle(color: C.text), decoration: _dec('الإزاحة (مثال 3)')),
+      TextField(controller: _s, keyboardType: TextInputType.number, style: const TextStyle(color: C.text), decoration: _inp('الإزاحة (مثال 3)')),
       const SizedBox(height: 10),
       Row(children: [
         FilledButton(onPressed: () => setState(() => _outText = _run(true)), child: const Text('تشفير')),
@@ -270,9 +271,9 @@ class _VigenereState extends State<_Vigenere> {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      TextField(controller: _t, style: const TextStyle(color: C.text), maxLines: 3, decoration: _dec('النص')),
+      TextField(controller: _t, style: const TextStyle(color: C.text), maxLines: 3, decoration: _inp('النص')),
       const SizedBox(height: 10),
-      TextField(controller: _k, style: const TextStyle(color: C.text), decoration: _dec('الكلمة المفتاحية (حروف إنجليزية)')),
+      TextField(controller: _k, style: const TextStyle(color: C.text), decoration: _inp('الكلمة المفتاحية (حروف إنجليزية)')),
       const SizedBox(height: 10),
       Row(children: [
         FilledButton(onPressed: () => setState(() => _outText = _run(true)), child: const Text('تشفير')),
@@ -295,7 +296,7 @@ class _B64State extends State<_B64> {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      TextField(controller: _t, style: const TextStyle(color: C.text), maxLines: 3, decoration: _dec('النص')),
+      TextField(controller: _t, style: const TextStyle(color: C.text), maxLines: 3, decoration: _inp('النص')),
       const SizedBox(height: 10),
       Row(children: [
         FilledButton(onPressed: () => setState(() => _outText = base64Encode(utf8.encode(_t.text))), child: const Text('ترميز')),
@@ -327,7 +328,7 @@ class _HashState extends State<_Hash> {
     final sha1 = crypto.sha1.convert(b).toString();
     final sha256 = crypto.sha256.convert(b).toString();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      TextField(controller: _t, onChanged: (_) => setState(() {}), style: const TextStyle(color: C.text), maxLines: 3, decoration: _dec('النص')),
+      TextField(controller: _t, onChanged: (_) => setState(() {}), style: const TextStyle(color: C.text), maxLines: 3, decoration: _inp('النص')),
       _out('MD5:\n$md5\n\nSHA-1:\n$sha1\n\nSHA-256:\n$sha256'),
       const SizedBox(height: 8),
       const Text('لأغراض تعليمية: MD5/SHA-1 مكسوران للتصادم، استخدم SHA-256 أو أفضل.', style: TextStyle(color: C.muted, fontSize: 11)),
@@ -344,7 +345,7 @@ class _AesState extends State<_Aes> {
   final _t = TextEditingController();
   final _p = TextEditingController();
   String _outText = '';
-  enc.Key _key() => enc.Key(crypto.sha256.convert(utf8.encode(_p.text)).bytes);
+  enc.Key _key() => enc.Key(Uint8List.fromList(crypto.sha256.convert(utf8.encode(_p.text)).bytes));
   void _enc() {
     try {
       final iv = enc.IV.fromSecureRandom(16);
@@ -369,9 +370,9 @@ class _AesState extends State<_Aes> {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      TextField(controller: _t, style: const TextStyle(color: C.text), maxLines: 3, decoration: _dec('النص أو الناتج iv:cipher')),
+      TextField(controller: _t, style: const TextStyle(color: C.text), maxLines: 3, decoration: _inp('النص أو الناتج iv:cipher')),
       const SizedBox(height: 10),
-      TextField(controller: _p, style: const TextStyle(color: C.text), decoration: _dec('كلمة المرور (تشتق مفتاح AES-256)')),
+      TextField(controller: _p, style: const TextStyle(color: C.text), decoration: _inp('كلمة المرور (تشتق مفتاح AES-256)')),
       const SizedBox(height: 10),
       Row(children: [
         FilledButton(onPressed: _enc, child: const Text('تشفير')),
@@ -410,7 +411,7 @@ class _PhishState extends State<_Phish> {
     if (risk > 100) risk = 100;
     final color = risk >= 60 ? C.danger : risk >= 30 ? C.purple : C.neon;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      TextField(controller: _t, onChanged: (_) => setState(() {}), style: const TextStyle(color: C.text), decoration: _dec('https://example.com/login')),
+      TextField(controller: _t, onChanged: (_) => setState(() {}), style: const TextStyle(color: C.text), decoration: _inp('https://example.com/login')),
       const SizedBox(height: 14),
       ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: risk / 100, minHeight: 10, backgroundColor: C.card2, color: color)),
       const SizedBox(height: 8),
@@ -459,9 +460,9 @@ class _SubnetState extends State<_Subnet> {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      TextField(controller: _ip, style: const TextStyle(color: C.text), decoration: _dec('عنوان IP')),
+      TextField(controller: _ip, style: const TextStyle(color: C.text), decoration: _inp('عنوان IP')),
       const SizedBox(height: 10),
-      TextField(controller: _cidr, keyboardType: TextInputType.number, style: const TextStyle(color: C.text), decoration: _dec('CIDR مثل 24')),
+      TextField(controller: _cidr, keyboardType: TextInputType.number, style: const TextStyle(color: C.text), decoration: _inp('CIDR مثل 24')),
       const SizedBox(height: 10),
       FilledButton(onPressed: _calc, child: const Text('احسب')),
       _out(_outText),
@@ -500,9 +501,9 @@ class _XorState extends State<_Xor> {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      TextField(controller: _t, style: const TextStyle(color: C.text), maxLines: 3, decoration: _dec('النص أو Hex')),
+      TextField(controller: _t, style: const TextStyle(color: C.text), maxLines: 3, decoration: _inp('النص أو Hex')),
       const SizedBox(height: 10),
-      TextField(controller: _k, style: const TextStyle(color: C.text), decoration: _dec('المفتاح')),
+      TextField(controller: _k, style: const TextStyle(color: C.text), decoration: _inp('المفتاح')),
       const SizedBox(height: 10),
       Row(children: [
         FilledButton(onPressed: _enc, child: const Text('تشفير → Hex')),
