@@ -2,3 +2,5 @@
 -keep class io.flutter.** { *; }
 -keep class androidx.security.crypto.** { *; }
 -dontwarn io.flutter.embedding.**
+-dontwarn com.google.android.play.core.**
+-ignorewarnings
